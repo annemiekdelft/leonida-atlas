@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://annemiekdelft.github.io/leonida-atlas/sitemap.xml

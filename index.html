@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Interactieve GTA VI-kaart van Leonida met easter eggs, random events, voertuigen, wapens en een persoonlijke checklist.">
+<title>GTA VI interactieve kaart en gids | Leonida Atlas</title>
+<link rel="canonical" href="https://annemiekdelft.github.io/leonida-atlas/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Leonida Atlas">
+<meta property="og:title" content="GTA VI interactieve kaart en gids | Leonida Atlas">
+<meta property="og:description" content="Doorzoek de wereld van GTA VI en vind easter eggs, voertuigen, wapens en random encounters.">
+<meta property="og:url" content="https://annemiekdelft.github.io/leonida-atlas/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Leonida Atlas","url":"https://annemiekdelft.github.io/leonida-atlas/","inLanguage":"nl"}</script>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="atlas-design.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#" aria-label="Leonida Atlas, kaart">
+    <img src="icon.svg" alt="" width="42" height="42">
+    <span><strong>Leonida<span> Atlas</span></strong><small>Onafhankelijke GTA VI-gids</small></span>
+  </a>
+  <nav aria-label="Hoofdnavigatie">
+    <button data-tab="map" aria-current="page">Kaart</button>
+    <button data-tab="catalog">Gids</button>
+    <button data-tab="progress">Checklist</button>
+  </nav>
+  <button class="source-trigger" id="sources">Bronnen</button>
+</header>
+
+<main id="mapView" class="layout">
+  <aside class="side" aria-label="Kaartfilters">
+    <div class="side-title">
+      <small class="eyebrow">LEONIDA</small>
+      <h1>Wereldkaart</h1>
+      <p><strong id="mapTotal">Locaties laden…</strong><span id="mapTotalSuffix"></span></p>
+    </div>
+    <div class="filters">
+      <label class="search"><span aria-hidden="true">⌕</span><input id="query" type="search" placeholder="Zoek op naam of plek…" aria-label="Zoek op naam of plek"><kbd aria-hidden="true">/</kbd></label>
+      <label class="region"><span>Regio</span><select id="region" aria-label="Regio"><option value="">Heel Leonida</option></select></label>
+      <div class="filter-head"><h2>Kaartlagen</h2><button id="resetFilters" class="text-button">Herstel filters</button></div>
+      <div id="primaryLayers" class="primary-layers"></div>
+      <details class="extra"><summary>Meer kaartlagen</summary><div id="extraLayers"></div></details>
+      <label class="check"><input id="hideFound" type="checkbox"> Verberg afgevinkte locaties</label>
+    </div>
+    <section class="results" aria-labelledby="resultsTitle">
+      <div class="filter-head"><h2 id="resultsTitle">Resultaten</h2><span id="matchCount" role="status"></span></div>
+      <div id="results"></div>
+      <button id="more" class="secondary wide" hidden>Toon meer</button>
+    </section>
+    <section class="results topic-section" aria-labelledby="topicsTitle">
+      <h2 id="topicsTitle">GTA VI-gidsen</h2>
+      <nav class="topic-links" aria-label="GTA VI-gids"><a href="./easter-eggs/">Easter eggs in GTA VI</a><a href="./random-encounters/">Random encounters in GTA VI</a><a href="./voertuigen/">Auto’s en voertuigen in GTA VI</a><a href="./wapens/">Wapens vinden in GTA VI</a></nav>
+    </section>
+  </aside>
+
+  <section class="map" aria-label="Interactieve kaart van Leonida">
+    <canvas id="canvas" tabindex="0" aria-label="Kaart. Gebruik de pijltjestoetsen om te schuiven, plus en min om te zoomen en nul voor het overzicht. Gebruik de resultatenlijst om locaties te openen."></canvas>
+    <div class="map-toolbar">
+      <span class="map-caption"><span class="live-dot"></span> LEONIDA</span>
+      <button id="theme" class="map-button" aria-pressed="false">Dagkaart</button>
+    </div>
+    <div class="compass" aria-hidden="true"><b>N</b><span>▲</span></div>
+    <div class="zoom" aria-label="Kaartbediening">
+      <button id="zoomIn" title="Inzoomen" aria-label="Inzoomen">+</button>
+      <button id="zoomOut" title="Uitzoomen" aria-label="Uitzoomen">−</button>
+      <button id="home" title="Overzicht" aria-label="Kaartoverzicht">⌂</button>
+    </div>
+    <article id="pin" class="pin-card" aria-label="Locatiedetails" hidden></article>
+    <div class="map-credit">Kaart en locaties <a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noopener">Open GTA 6 Map</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></div>
+  </section>
+</main>
+
+<main id="guideView" class="catalog-page" hidden>
+  <header class="guide-hero">
+    <img class="guide-skyline" src="assets/vice-city.webp" alt="De skyline van Vice City bij schemering" width="1600" height="900" loading="lazy">
+    <div class="guide-hero-content">
+      <small class="eyebrow">GTA VI-SPELGIDS</small>
+      <h1>Ontdek<br><em>Leonida.</em></h1>
+      <p>Voertuigen, wapens, kleding en alles wat je onderweg kunt vinden.</p>
+    </div>
+    <a class="hero-credit" href="https://www.rockstargames.com/VI/media/screenshots" target="_blank" rel="noopener">Vice City · Rockstar Games</a>
+  </header>
+  <div class="guide-section-head"><h2>Blader door de gids</h2></div>
+  <div class="catalog-controls">
+    <label class="search"><span aria-hidden="true">⌕</span><input id="catalogQuery" type="search" placeholder="Zoek in de gids…" aria-label="Zoek in de gids"></label>
+    <label class="check"><input id="photosOnly" type="checkbox"> Alleen met beeld</label>
+    <label class="check"><input id="spoilers" type="checkbox"> Toon verborgen trofeeën en verhaalmissies</label>
+  </div>
+  <div id="clothingInfo" class="clothing-info" hidden>Kleding per kleurvariant, met een spelbeeld waar beschikbaar. Bekijk ook de <a href="https://gta6help.com/clothing/" target="_blank" rel="noopener">uitgebreide kledinggalerij van GTA6Help</a>.</div>
+  <div id="catalogTabs" class="catalog-tabs" aria-label="Categorieën in de gids"></div>
+  <div id="catalogStatus" class="listing-status" role="status"></div>
+  <div id="catalogRows" class="card-grid"></div>
+  <button id="catalogMore" class="secondary" hidden>Toon meer</button>
+</main>
+
+<main id="progressView" class="catalog-page" hidden>
+  <header class="page-title progress-hero"><small class="eyebrow">JOUW VOORTGANG</small><h1>Checklist</h1><p>Houd bij wat je hebt gevonden. Je vinkjes blijven bewaard in deze browser.</p></header>
+  <div id="progressSummary"></div>
+  <div id="progressRows" class="card-grid"></div>
+</main>
+
+<dialog id="stockDialog" class="stock-dialog" aria-labelledby="stockTitle">
+  <form method="dialog"><button class="close" aria-label="Assortiment sluiten">×</button></form>
+  <small id="stockHeading" class="eyebrow">KLEDINGASSORTIMENT</small>
+  <h2 id="stockTitle"></h2>
+  <p id="stockNote" class="stock-note">Bekijk het bekende assortiment. Bij filialen van dezelfde keten gebruiken we het ketenassortiment. Een foto toont een voorbeeldkleur.</p>
+  <div class="stock-controls">
+    <label class="search"><span aria-hidden="true">⌕</span><input id="stockQuery" type="search" placeholder="Zoek in deze winkel…" aria-label="Zoek in deze winkel"></label>
+    <label><span>Type</span><select id="stockCategory" aria-label="Kledingtype"><option value="">Alle typen</option></select></label>
+    <label id="stockCharacterControl"><span>Personage</span><select id="stockCharacter" aria-label="Personage"><option value="">Iedereen</option><option value="jason">Jason</option><option value="lucia">Lucia</option></select></label>
+  </div>
+  <p id="stockStatus" class="listing-status" role="status"></p>
+  <div id="stockRows" class="card-grid"></div>
+  <button id="stockMore" class="secondary" hidden>Toon meer kleding</button>
+  <p id="stockCredit" class="stock-credit">Assortiment en beeldbron <a href="https://gta6help.com/clothing/" target="_blank" rel="noopener">GTA6Help</a> · Spelbeeld © Rockstar Games</p>
+</dialog>
+
+<dialog id="photoDialog" class="photo-dialog" aria-labelledby="photoTitle">
+  <form method="dialog"><button class="close" aria-label="Afbeelding sluiten">×</button></form>
+  <h2 id="photoTitle"></h2>
+  <div id="expandedPhoto"></div>
+</dialog>
+
+<dialog id="sourceDialog">
+  <form method="dialog"><button class="close" aria-label="Sluiten">×</button></form>
+  <small class="eyebrow">BRONNEN EN DEKKING</small>
+  <h2>Over deze atlas</h2>
+  <p>Onafhankelijke GTA VI-hulpsite. De atlas toont de beschikbare brongegevens. In-game varianten, willekeurige spawns en nieuw ontdekte geheimen kunnen ontbreken. Posities en betrouwbaarheid volgen de bron. Lees voor voorwaarden en routes de bronverwijzing van het item.</p>
+  <ul>
+    <li><a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noopener">Open GTA 6 Map</a> (fbritoferreira en bijdragers), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Kaarttegels en locaties. De atlas groepeert en vertaalt de kaartlagen. Plaatsnamen en bronomschrijvingen blijven beschikbaar.</li>
+    <li><a href="https://gta6databank.com/developers" target="_blank" rel="noopener">GTA 6 Databank</a> met GTA Wiki-, Wikipedia- en GTADB-bijdragers, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Gidsgegevens van 29 november 2026, inclusief trofeeën en een deel van de 100%-vereisten. Velden en categorieën zijn heringedeeld. De voltooiingsgegevens verwijzen ook naar het <a href="https://github.com/shipmindlabs/gta6-companion" target="_blank" rel="noopener">GTA 6 Companion-project van Shipmind Labs</a>. <a href="data/catalog.json" target="_blank" rel="noopener">Bewerkte gidsdata (JSON)</a>.</li>
+    <li>De tattoo-ontwerpen, prijzen en studio’s zijn gekoppeld met <a href="https://www.leonidakit.com/en/tatouages/" target="_blank" rel="noopener">LeonidaKit</a>. Diergegevens en spelbeelden komen van <a href="https://gta6help.com/wildlife/" target="_blank" rel="noopener">GTA6Help</a>. De zoekgebieden voor legendary animals volgen Bret’s hints zoals beschreven door <a href="https://gameta.gg/gta6/guides/legendary-animals/" target="_blank" rel="noopener">Gameta</a>.</li>
+    <li>De spelbeelden komen van <a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noopener">Open GTA 6 Map</a>, <a href="https://gta6help.com/clothing/" target="_blank" rel="noopener">GTA6Help</a> en <a href="https://www.rockstargames.com/VI/media/screenshots" target="_blank" rel="noopener">Rockstar Games</a>. Elk beeld linkt naar de betreffende bron. Het beeldmateriaal is van de rechthebbenden.</li>
+    <li>Winkelassortimenten en voorbeelden per kledingstuk komen uit de <a href="https://gta6help.com/clothing/" target="_blank" rel="noopener">kledingcatalogus van GTA6Help</a>. Kledingnamen, varianten en prijzen in de algemene kledinggids komen uit het <a href="https://leonidapedia.wiki/catalog/clothing/" target="_blank" rel="noopener">kledingoverzicht van LeonidaPedia</a>. De uitgegeven spelversie bepaalt welke varianten beschikbaar zijn.</li>
+    <li><a href="https://www.rockstargames.com/VI/media/artwork-wallpapers" target="_blank" rel="noopener">Rockstar Games</a> publiceert de officiële kaartposter van Leonida.</li>
+    <li><a href="https://gta6help.com/nl/map/" target="_blank" rel="noopener">GTA6Help</a> heeft aanvullende Nederlandstalige kaartinformatie. <a href="https://gtatown.com/nl/creators/data" target="_blank" rel="noopener">GTA Town</a> heeft aanvullende overzichten voor onder andere cheats en voertuigen.</li>
+  </ul>
+</dialog>
+</body>
+</html>
