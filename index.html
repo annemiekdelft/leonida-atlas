@@ -15,13 +15,14 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="atlas-design.css">
+<link rel="stylesheet" href="atlas-workspace.css">
 <script src="app.js" defer></script>
 </head>
-<body>
+<body class="atlas-shell">
 <header class="top">
   <a class="brand" href="#" aria-label="Leonida Atlas, kaart">
-    <img src="icon.svg" alt="" width="42" height="42">
-    <span><strong>Leonida<span> Atlas</span></strong><small>Onafhankelijke GTA VI-gids</small></span>
+    <img src="icon.svg" alt="" width="36" height="36">
+    <span><strong>Leonida Atlas</strong><small>GTA VI</small></span>
   </a>
   <nav aria-label="Hoofdnavigatie">
     <button data-tab="map" aria-current="page">Kaart</button>
@@ -31,75 +32,101 @@
   <button class="source-trigger" id="sources">Bronnen</button>
 </header>
 
-<main id="mapView" class="layout">
-  <aside class="side" aria-label="Kaartfilters">
-    <div class="side-title">
-      <small class="eyebrow">LEONIDA</small>
-      <h1>Wereldkaart</h1>
-      <p><strong id="mapTotal">Locaties laden…</strong><span id="mapTotalSuffix"></span></p>
-    </div>
-    <div class="filters">
-      <label class="search"><span aria-hidden="true">⌕</span><input id="query" type="search" placeholder="Zoek op naam of plek…" aria-label="Zoek op naam of plek"><kbd aria-hidden="true">/</kbd></label>
-      <label class="region"><span>Regio</span><select id="region" aria-label="Regio"><option value="">Heel Leonida</option></select></label>
-      <div class="filter-head"><h2>Kaartlagen</h2><button id="resetFilters" class="text-button">Herstel filters</button></div>
-      <div id="primaryLayers" class="primary-layers"></div>
-      <details class="extra"><summary>Meer kaartlagen</summary><div id="extraLayers"></div></details>
-      <label class="check"><input id="hideFound" type="checkbox"> Verberg afgevinkte locaties</label>
-    </div>
-    <section class="results" aria-labelledby="resultsTitle">
-      <div class="filter-head"><h2 id="resultsTitle">Resultaten</h2><span id="matchCount" role="status"></span></div>
-      <div id="results"></div>
-      <button id="more" class="secondary wide" hidden>Toon meer</button>
-    </section>
-    <section class="results topic-section" aria-labelledby="topicsTitle">
-      <h2 id="topicsTitle">GTA VI-gidsen</h2>
-      <nav class="topic-links" aria-label="GTA VI-gids"><a href="./easter-eggs/">Easter eggs in GTA VI</a><a href="./random-encounters/">Random encounters in GTA VI</a><a href="./voertuigen/">Auto’s en voertuigen in GTA VI</a><a href="./wapens/">Wapens vinden in GTA VI</a></nav>
-    </section>
-  </aside>
-
+<main id="mapView" class="map-workspace">
   <section class="map" aria-label="Interactieve kaart van Leonida">
-    <canvas id="canvas" tabindex="0" aria-label="Kaart. Gebruik de pijltjestoetsen om te schuiven, plus en min om te zoomen en nul voor het overzicht. Gebruik de resultatenlijst om locaties te openen."></canvas>
-    <div class="map-toolbar">
-      <span class="map-caption"><span class="live-dot"></span> LEONIDA</span>
-      <button id="theme" class="map-button" aria-pressed="false">Dagkaart</button>
+    <canvas id="canvas" tabindex="0" aria-label="Kaart. Gebruik de pijltjestoetsen om te schuiven, plus en min om te zoomen en nul voor het overzicht. Gebruik Zoeken om locaties te openen."></canvas>
+    <div class="map-command">
+      <div class="map-identity">
+        <h1>Leonida</h1>
+        <p><strong id="mapTotal">Locaties laden…</strong><span id="mapTotalSuffix"></span></p>
+      </div>
+      <div class="command-buttons">
+        <button id="openSearch" class="map-tool search-tool" aria-controls="searchPanel" aria-expanded="false">
+          <span class="tool-icon icon-search" aria-hidden="true"></span><span id="searchLabel">Zoek een plek</span><kbd aria-hidden="true">/</kbd>
+        </button>
+        <button id="openFilters" class="map-tool" aria-controls="filterPanel" aria-expanded="false">
+          <span class="tool-icon icon-filter" aria-hidden="true"></span><span>Filters</span><span id="filterCount" class="active-count" hidden></span>
+        </button>
+      </div>
     </div>
-    <div class="compass" aria-hidden="true"><b>N</b><span>▲</span></div>
+    <div class="map-panels">
+      <section id="searchPanel" class="map-panel" aria-labelledby="resultsTitle" hidden>
+        <header class="panel-top"><h2 id="resultsTitle">Zoeken</h2><button class="close panel-close" id="closeSearch" aria-label="Zoeken sluiten">×</button></header>
+        <label class="search panel-search"><span class="tool-icon icon-search" aria-hidden="true"></span><input id="query" type="search" placeholder="Naam, type of plaats" aria-label="Zoek op naam of plek"></label>
+        <div class="results">
+          <p class="results-caption"><span id="matchCount" role="status"></span> locaties</p>
+          <div id="results"></div>
+          <button id="more" class="secondary wide" hidden>Toon meer</button>
+        </div>
+      </section>
+      <section id="filterPanel" class="map-panel" aria-labelledby="filtersTitle" hidden>
+        <header class="panel-top"><h2 id="filtersTitle">Kaartfilters</h2><button class="close panel-close" id="closeFilters" aria-label="Kaartfilters sluiten">×</button></header>
+        <label class="region"><span>Regio</span><select id="region" aria-label="Regio"><option value="">Heel Leonida</option></select></label>
+        <div class="filter-head"><h3>Kaartlagen</h3><button id="resetFilters" class="text-button">Herstel filters</button></div>
+        <div id="primaryLayers" class="primary-layers"></div>
+        <details class="extra"><summary>Meer kaartlagen</summary><div id="extraLayers"></div></details>
+        <label class="check"><input id="hideFound" type="checkbox"> Verberg afgevinkte locaties</label>
+      </section>
+    </div>
+    <div class="map-utilities">
+      <button id="theme" class="map-tool" aria-pressed="false">Dagkaart</button>
+      <div class="compass" aria-hidden="true"><b>N</b><span>▲</span></div>
+    </div>
+    <nav class="map-shortcuts" aria-label="Snel naar een kaartlaag">
+      <button data-quick-layer="easteregg"><span aria-hidden="true"></span>Easter eggs</button>
+      <button data-quick-layer="vehicle"><span aria-hidden="true"></span>Voertuigen</button>
+      <button data-quick-layer="legendaryweapon"><span aria-hidden="true"></span>Unieke wapens</button>
+      <button data-quick-layer="barbershop"><span aria-hidden="true"></span>Kappers</button>
+    </nav>
     <div class="zoom" aria-label="Kaartbediening">
       <button id="zoomIn" title="Inzoomen" aria-label="Inzoomen">+</button>
       <button id="zoomOut" title="Uitzoomen" aria-label="Uitzoomen">−</button>
       <button id="home" title="Overzicht" aria-label="Kaartoverzicht">⌂</button>
     </div>
-    <article id="pin" class="pin-card" aria-label="Locatiedetails" hidden></article>
+    <article id="pin" class="pin-card" aria-label="Locatiedetails" tabindex="-1" hidden></article>
     <div class="map-credit">Kaart en locaties <a href="https://github.com/fbritoferreira/gta6" target="_blank" rel="noopener">Open GTA 6 Map</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></div>
   </section>
 </main>
 
-<main id="guideView" class="catalog-page" hidden>
+<main id="guideView" class="catalog-page atlas-guide" hidden>
   <header class="guide-hero">
     <img class="guide-skyline" src="assets/vice-city.webp" alt="De skyline van Vice City bij schemering" width="1600" height="900" loading="lazy">
-    <div class="guide-hero-content">
-      <small class="eyebrow">GTA VI-SPELGIDS</small>
-      <h1>Ontdek<br><em>Leonida.</em></h1>
-      <p>Voertuigen, wapens, kleding en alles wat je onderweg kunt vinden.</p>
-    </div>
+    <div class="guide-hero-content"><h1>De gids<br>voor <em>Leonida.</em></h1></div>
     <a class="hero-credit" href="https://www.rockstargames.com/VI/media/screenshots" target="_blank" rel="noopener">Vice City · Rockstar Games</a>
   </header>
-  <div class="guide-section-head"><h2>Blader door de gids</h2></div>
-  <div class="catalog-controls">
-    <label class="search"><span aria-hidden="true">⌕</span><input id="catalogQuery" type="search" placeholder="Zoek in de gids…" aria-label="Zoek in de gids"></label>
-    <label class="check"><input id="photosOnly" type="checkbox"> Alleen met beeld</label>
-    <label class="check"><input id="spoilers" type="checkbox"> Toon verborgen trofeeën en verhaalmissies</label>
+  <nav class="guide-articles" aria-label="Uitgelichte gidsen">
+    <a href="easter-eggs/">Easter eggs <span aria-hidden="true">↗︎</span></a>
+    <a href="random-encounters/">Random encounters <span aria-hidden="true">↗︎</span></a>
+    <a href="voertuigen/">Voertuigen <span aria-hidden="true">↗︎</span></a>
+    <a href="wapens/">Wapenvindplaatsen <span aria-hidden="true">↗︎</span></a>
+  </nav>
+  <div class="guide-library">
+    <details class="guide-index" id="guideIndex">
+      <summary>Categorieën <span id="guideCategory"></span></summary>
+      <nav id="catalogTabs" class="catalog-tabs" aria-label="Categorieën in de gids"></nav>
+    </details>
+    <section class="guide-list" aria-labelledby="guideHeading">
+      <div class="guide-list-head"><h2 id="guideHeading" tabindex="-1">Voertuigen</h2></div>
+      <div class="catalog-controls">
+        <label class="search"><span class="tool-icon icon-search" aria-hidden="true"></span><input id="catalogQuery" type="search" placeholder="Zoek in de gids…" aria-label="Zoek in de gids"></label>
+        <details class="guide-options"><summary>Weergave</summary><div>
+          <label class="check"><input id="photosOnly" type="checkbox"> Alleen met beeld</label>
+          <label class="check"><input id="spoilers" type="checkbox"> Toon verborgen trofeeën en verhaalmissies</label>
+        </div></details>
+      </div>
+      <div id="clothingInfo" class="clothing-info" hidden>Kleding per kleurvariant, met een spelbeeld waar beschikbaar. Bekijk ook de <a href="https://gta6help.com/clothing/" target="_blank" rel="noopener">uitgebreide kledinggalerij van GTA6Help</a>.</div>
+      <div id="catalogStatus" class="listing-status" role="status"></div>
+      <div id="catalogRows" class="card-grid"></div>
+      <button id="catalogMore" class="secondary" hidden>Toon meer</button>
+    </section>
   </div>
-  <div id="clothingInfo" class="clothing-info" hidden>Kleding per kleurvariant, met een spelbeeld waar beschikbaar. Bekijk ook de <a href="https://gta6help.com/clothing/" target="_blank" rel="noopener">uitgebreide kledinggalerij van GTA6Help</a>.</div>
-  <div id="catalogTabs" class="catalog-tabs" aria-label="Categorieën in de gids"></div>
-  <div id="catalogStatus" class="listing-status" role="status"></div>
-  <div id="catalogRows" class="card-grid"></div>
-  <button id="catalogMore" class="secondary" hidden>Toon meer</button>
 </main>
 
-<main id="progressView" class="catalog-page" hidden>
-  <header class="page-title progress-hero"><small class="eyebrow">JOUW VOORTGANG</small><h1>Checklist</h1><p>Houd bij wat je hebt gevonden. Je vinkjes blijven bewaard in deze browser.</p></header>
-  <div id="progressSummary"></div>
+<main id="progressView" class="catalog-page atlas-progress" hidden>
+  <header class="progress-header">
+    <div><h1>Checklist</h1><p>Je vinkjes blijven bewaard in deze browser.</p></div>
+    <div id="progressSummary"></div>
+  </header>
   <div id="progressRows" class="card-grid"></div>
 </main>
 

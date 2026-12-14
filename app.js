@@ -129,11 +129,12 @@ function storeButton(row) {
   return button("Bekijk alle " + label, "action", () => openStock(row));
 }
 
-function stockPreview(row) {
+function stockPreview(row, compact = false) {
   const panel = text("section", "", "stock-preview");
   const mode = stockMode(row);
   const {key,title} = stockModes[mode];
-  panel.append(text("h3",title), storeButton(row));
+  if (!compact) panel.append(text("h3",title),storeButton(row));
+  else panel.classList.add("stock-preview-compact");
   const preview = button("", "stock-preview-grid", () => openStock(row));
   preview.setAttribute("aria-label", "Open de galerij van " + row.name);
   preview.hidden = true;
@@ -380,6 +381,37 @@ function drawLayers() {
   if (focusKey) Array.from(document.querySelectorAll("[data-layer]")).find(el => el.dataset.layer === focusKey)?.focus();
 }
 
+let openPanel = null;
+const mapPanels = {
+  search: {panel:"searchPanel",trigger:"openSearch"},
+  filters: {panel:"filterPanel",trigger:"openFilters"}
+};
+
+function showMapPanel(name, focus = false) {
+  openPanel = name;
+  for (const [key,{panel,trigger}] of Object.entries(mapPanels)) {
+    $(panel).hidden = key !== name;
+    $(trigger).setAttribute("aria-expanded", String(key === name));
+  }
+  if (name === "search") {
+    renderResults();
+    if (focus) $("query").focus({preventScroll:true});
+  }
+}
+
+function updateMapControls() {
+  const count = Object.keys(primary).length - selectedLayers.size + disabledKinds.size +
+    Number(Boolean($("region").value)) + Number($("hideFound").checked);
+  $("filterCount").hidden = !count;
+  $("filterCount").textContent = fmt.format(count);
+  $("searchLabel").textContent = $("query").value.trim() || "Zoek een plek";
+  for (const control of document.querySelectorAll("[data-quick-layer]")) {
+    const key = control.dataset.quickLayer;
+    control.setAttribute("aria-pressed", String(selectedLayers.size === 1 && selectedLayers.has(key)));
+  }
+}
+
+
 function refreshMap() {
   const query = tokens($("query").value);
   const region = $("region").value;
@@ -392,7 +424,8 @@ function refreshMap() {
     selected = null;
     showDetail = false;
   }
-  renderResults();
+  if (openPanel === "search") renderResults();
+  updateMapControls();
   renderPin();
   requestDraw();
 }
@@ -403,7 +436,10 @@ function renderResults() {
   results.replaceChildren();
   if (!visible.length) results.append(text("p", "Geen locaties met deze filters.", "empty"));
   for (const row of visible.slice(0, resultLimit)) {
-    const item = button("", "result", () => selectPin(row, true));
+    const item = button("", "result", () => {
+      selectPin(row,true);
+      $("pin").focus({preventScroll:true});
+    });
     const marker = text("span", "", "swatch");
     marker.style.setProperty("--color", layerColor(row));
     const info = text("span", "");
@@ -474,13 +510,12 @@ function renderPin() {
 function selectPin(row, center) {
   selected = row;
   showDetail = true;
+  showMapPanel(null);
   if (center) {
     view.x = row.x;
     view.y = row.y;
     view.scale = Math.max(view.scale, 5);
-    if (window.matchMedia("(max-width:720px)").matches) canvas.scrollIntoView({block:"start"});
   }
-  renderResults();
   renderPin();
   requestDraw();
 }
@@ -737,7 +772,10 @@ function openTab(tab) {
     if (control.dataset.tab === tab) control.setAttribute("aria-current","page");
     else control.removeAttribute("aria-current");
   });
-  if (tab === "catalog") renderCatalog();
+  if (tab === "catalog") {
+    $("guideIndex").open = !window.matchMedia?.("(max-width:760px)").matches;
+    renderCatalog();
+  }
   if (tab === "progress") renderProgress();
   if (tab === "map") requestDraw();
 }
@@ -759,7 +797,8 @@ function catalogCard(row, isMap = false) {
   const photo = recordPhoto(row);
   if (photo) box.append(photoFigure(row, photo));
   box.append(text("div",section,"pin-meta"),text("h2",row.name));
-  if (!photo && (isMap || ["vehicles","weapons","clothes","animals","legendaryAnimals","tattoos"].includes(row.catalogGroup))) {
+  if (row.hairKey) box.append(stockPreview(row,true));
+  if (!photo && !row.hairKey && (isMap || ["vehicles","weapons","clothes","animals","legendaryAnimals","tattoos"].includes(row.catalogGroup))) {
     box.append(text("p","Nog geen gekoppeld spelbeeld."));
   }
   if (isMap && row.area) box.append(text("p",row.area));
@@ -789,35 +828,57 @@ function catalogCard(row, isMap = false) {
       resetFilters();
       $("query").value = row.name;
       refreshMap();
-      $("query").focus({preventScroll:true});
+      showMapPanel("search",true);
     }));
   }
   box.append(actions,link(isMap ? "Open bronkaart" : "Bekijk bron",isMap ? BASE + "/" : row.url));
   return box;
 }
 
+const catalogSections = {
+  "Vervoer en wapens": ["vehicles","vehicleSpots","weapons","weaponSpots","legendaryWeapons"],
+  "Kleding en uiterlijk": ["clothes","clothingStores","clothingFinds","tattoos","tattooShops","hairShops"],
+  "Leonida": ["animals","animalSpots","legendaryAnimals","locations","businesses","organizations","characters","radio"],
+  "Voortgang": ["story","missions","completion","trophies","items"]
+};
+
 function renderCatalog() {
   const nav = $("catalogTabs");
-  nav.replaceChildren();
-  for (const [key,label] of Object.entries(catalogNames)) {
-    const control = button(label,"layer",() => {
-      activeCatalog = key;
-      catalogLimit = 24;
-      renderCatalog();
-      Array.from(nav.children).find(child => child.dataset.group === key)?.focus();
-    });
-    control.dataset.group = key;
-    control.setAttribute("aria-pressed",String(key === activeCatalog));
-    nav.append(control);
+  if (!nav.children.length) {
+    for (const [heading,groups] of Object.entries(catalogSections)) {
+      const section = text("section","");
+      section.append(text("h3",heading));
+      for (const key of groups) {
+        const control = button(catalogNames[key],"layer",() => {
+          activeCatalog = key;
+          catalogLimit = 24;
+          $("catalogQuery").value = "";
+          renderCatalog();
+          if (window.matchMedia?.("(max-width:760px)").matches) {
+            $("guideIndex").open = false;
+            $("guideHeading").focus();
+          }
+        });
+        control.dataset.group = key;
+        section.append(control);
+      }
+      nav.append(section);
+    }
   }
   const query = tokens($("catalogQuery").value);
+  $("guideCategory").textContent = catalogNames[activeCatalog];
+  $("guideHeading").textContent = query.length ? "Zoekresultaten" : catalogNames[activeCatalog];
+  for (const control of nav.querySelectorAll("[data-group]")) {
+    control.setAttribute("aria-pressed",String(!query.length && control.dataset.group === activeCatalog));
+  }
   const allowSpoilers = $("spoilers").checked;
   const photosOnly = $("photosOnly").checked;
+  const hasImage = row => Boolean(row.hairKey || recordPhoto(row));
   const result = Object.values(catalog).flat().concat(mapGallery).filter(row =>
     (query.length || row.catalogGroup === activeCatalog) && (allowSpoilers || !row.hidden) &&
-    (!photosOnly || recordPhoto(row)) && query.every(token => row.search.includes(token)));
-  const withPhotos = result.filter(row => recordPhoto(row)).length;
-  result.sort((a,b) => Number(Boolean(recordPhoto(b))) - Number(Boolean(recordPhoto(a))));
+    (!photosOnly || hasImage(row)) && query.every(token => row.search.includes(token)));
+  const withPhotos = result.filter(hasImage).length;
+  result.sort((a,b) => Number(hasImage(b)) - Number(hasImage(a)));
   $("clothingInfo").hidden = !["clothes","clothingStores","clothingFinds"].includes(activeCatalog);
   $("catalogStatus").textContent = fmt.format(result.length) + " resultaten" + (query.length ? " in de hele gids" : "") +
     " · " + fmt.format(withPhotos) + " met beeld";
@@ -847,7 +908,7 @@ function renderProgress() {
   $("progressSummary").replaceChildren(stats);
   list.replaceChildren();
   if (!mapDone.length && !allGuideDone.length) {
-    const empty = text("div","","empty");
+    const empty = text("div","","progress-empty");
     empty.append(text("p","Kies een locatie of gidsvermelding en vink die af."),
       button("Open de kaart","secondary",() => openTab("map")));
     list.append(empty);
@@ -857,9 +918,35 @@ function renderProgress() {
   for (const row of guideDone) list.append(catalogCard(row));
 }
 
+for (const [name,{trigger}] of Object.entries(mapPanels)) {
+  $(trigger).addEventListener("click",() => showMapPanel(openPanel === name ? null : name,true));
+}
+for (const [id,name] of [["closeSearch","search"],["closeFilters","filters"]]) {
+  $(id).addEventListener("click",() => {
+    showMapPanel(null);
+    $(mapPanels[name].trigger).focus();
+  });
+}
+for (const control of document.querySelectorAll("[data-quick-layer]")) {
+  const key = control.dataset.quickLayer;
+  control.style.setProperty("--shortcut-color",primary[key][1]);
+  control.addEventListener("click",() => {
+    const wasOnly = selectedLayers.size === 1 && selectedLayers.has(key);
+    selectedLayers.clear();
+    disabledKinds.clear();
+    if (wasOnly) Object.keys(primary).forEach(layer => selectedLayers.add(layer));
+    else selectedLayers.add(key);
+    resultLimit = 12;
+    drawLayers();
+    refreshMap();
+  });
+}
 $("query").addEventListener("input",() => { resultLimit = 12; refreshMap(); });
 $("query").addEventListener("keydown",event => {
-  if (event.key === "Enter" && visible.length) selectPin(visible[0],true);
+  if (event.key === "Enter" && visible.length) {
+    selectPin(visible[0],true);
+    $("pin").focus({preventScroll:true});
+  }
 });
 $("region").addEventListener("change",() => { resultLimit = 12; refreshMap(); fitRegion($("region").value); });
 $("hideFound").addEventListener("change",refreshMap);
@@ -901,10 +988,18 @@ document.querySelector(".brand").addEventListener("click",event => {
   window.scrollTo(0,0);
 });
 document.addEventListener("keydown",event => {
-  if (event.key !== "/" || event.metaKey || event.ctrlKey || $("sourceDialog").open ||
+  if ($("sourceDialog").open || $("stockDialog").open || $("photoDialog").open) return;
+  if (event.key === "Escape" && currentTab === "map" && openPanel) {
+    const trigger = mapPanels[openPanel].trigger;
+    showMapPanel(null);
+    $(trigger).focus();
+    return;
+  }
+  if (event.key !== "/" || event.metaKey || event.ctrlKey ||
     ["INPUT","TEXTAREA","SELECT"].includes(event.target.tagName) || currentTab === "progress") return;
   event.preventDefault();
-  (currentTab === "map" ? $("query") : $("catalogQuery")).focus();
+  if (currentTab === "map") showMapPanel("search",true);
+  else $("catalogQuery").focus();
 });
 
 async function fetchJSON(path) {
